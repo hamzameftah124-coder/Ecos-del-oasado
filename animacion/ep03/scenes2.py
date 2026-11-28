@@ -63,7 +63,8 @@ def draw_fcity(c, t, u, p):
     for k in range(18):
         oval(c, -1000 + k * 380, 840, 260, 40, "#eef4fa" if white else "#b4c3d6")
     # gas station thermometer sign
-    rect(c, 430, 250, 440, 260, "#1b1f27", r=16); rect(c, 430, 250, 440, 260, OUTLINE, r=16, stroke=8)
+    if not (white and "sign" not in p):
+      rect(c, 430, 250, 440, 260, "#1b1f27", r=16); rect(c, 430, 250, 440, 260, OUTLINE, r=16, stroke=8)
     rect(c, 640, 510, 20, 330, "#3a3f4a")
     temp = p.get("sign", "-60°C")
     text(c, temp, 650, 425, 130, "#ff5a3c" if not white else "#ffb43c", font=FONT_BLACK)
@@ -108,6 +109,9 @@ def draw_fcity(c, t, u, p):
             rnd = random.Random(k)
             x = sx + rnd.uniform(-100, 1250); y = 820 - rnd.uniform(0, 300)
             poly(c, [(x, y), (x + rnd.uniform(80, 220), y + 30), (x + 150, 840), (x - 40, 840)], rnd.choice(["#eef4fa", "#7a5a48", "#5a3a30", "#7a838e"]))
+    if p.get("busstop"):
+        from scenes3 import bus_stop
+        bus_stop(c, t, 1300, p.get("maya", True), p.get("blanket", True))
     if p.get("rails"):
         for yy in (900, 960):
             line(c, -3000, yy, 7000, yy, "#3a3f4a", 12)

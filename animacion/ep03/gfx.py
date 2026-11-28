@@ -102,6 +102,7 @@ def measure(s, size, font=None):
 # ------------------------------------------------------------------ characters
 KIDS = {
     "J": dict(h=1.0, jacket="#3f8a5f", jacket2="#2f6a48", pants="#2b3950", skin="#f2c59c", hair="#3a271c", shoe="#1f1f26"),
+    "M": dict(h=0.66, jacket="#e86aa8", jacket2="#c24f88", pants="#5a4a7a", skin="#f0c49e", hair="#4a2a1a", shoe="#2a2324"),
     "L": dict(h=0.84, jacket="#ea8034", jacket2="#c9652a", pants="#36506b", skin="#f6cfa6", hair="#9a6233", shoe="#2a2324"),
 }
 
@@ -114,7 +115,7 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
              flashlight=False, light_on=True, carry=None, rot=0.0, alpha=255, winter=0, goggles=False, shiver=0.0, frost=0.0):
     k = KIDS[who]; s = k["h"] * scale
     if winter:
-        k = dict(k); k["jacket"] = {"J": "#2f6db0", "L": "#d2452f"}[who]; k["jacket2"] = mixc(k["jacket"], "#000000", 0.25)
+        k = dict(k); k["jacket"] = {"J": "#2f6db0", "L": "#d2452f", "M": "#e86aa8"}[who]; k["jacket2"] = mixc(k["jacket"], "#000000", 0.25)
         if winter != 3: k["glove"] = "#333a44"
     x = x + math.sin(t * 55) * shiver * 3
     c.save(); c.translate(x, y); c.rotate(rot); c.scale(s * face, s)
@@ -194,7 +195,10 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
     circle(c, 4, hy, 66, OUTLINE); circle(c, 4, hy, 60, k["skin"])
     # hair
     hp = skia.Path()
-    if who == "J":
+    if who == "M":
+        hp.moveTo(-60, hy + 30); hp.quadTo(-70, hy - 70, 6, hy - 72); hp.quadTo(76, hy - 70, 66, hy + 30); hp.quadTo(40, hy - 30, 0, hy - 36); hp.quadTo(-40, hy - 30, -60, hy + 30); hp.close()
+        circle(c, -66, hy + 10, 22, k["hair"]); circle(c, 72, hy + 10, 22, k["hair"])
+    elif who == "J":
         hp.moveTo(-58, hy - 4); hp.quadTo(-60, hy - 76, 10, hy - 70); hp.quadTo(70, hy - 66, 64, hy - 12)
         hp.quadTo(40, hy - 44, 0, hy - 38); hp.quadTo(-30, hy - 30, -58, hy - 4); hp.close()
     else:
@@ -203,7 +207,7 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
         hp.quadTo(30, hy - 40, -10, hy - 34); hp.quadTo(-40, hy - 26, -58, hy + 4); hp.close()
     c.drawPath(hp, P(k["hair"])); c.drawPath(hp, P(OUTLINE, 255, 6))
     if winter:
-        bc = {"J": "#e8b33a", "L": "#2f9c7a"}[who]
+        bc = {"J": "#e8b33a", "L": "#2f9c7a", "M": "#f4f4f4"}[who]
         bp = skia.Path(); bp.moveTo(-64, hy - 14); bp.quadTo(-62, hy - 92, 6, hy - 90); bp.quadTo(72, hy - 88, 70, hy - 14); bp.close()
         c.drawPath(bp, P(bc)); c.drawPath(bp, P(OUTLINE, 255, 6))
         rect(c, -68, hy - 30, 142, 26, mixc(bc, "#000000", 0.2), r=12); rect(c, -68, hy - 30, 142, 26, OUTLINE, r=12, stroke=5)
@@ -246,7 +250,7 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
     if expr in ("hungry", "sad"):
         pass
     if winter:
-        sc_ = {"J": "#c0392b", "L": "#3a5fc0"}[who]
+        sc_ = {"J": "#c0392b", "L": "#3a5fc0", "M": "#9b6be0"}[who]
         rect(c, -40, hy + 40, 92, 30, sc_, r=12); rect(c, -40, hy + 40, 92, 30, OUTLINE, r=12, stroke=5)
         rect(c, -30, hy + 60, 24, 70, sc_, r=8); rect(c, -30, hy + 60, 24, 70, OUTLINE, r=8, stroke=4)
         if winter > 1:  # face covered (scarf over mouth)

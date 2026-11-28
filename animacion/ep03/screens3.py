@@ -102,5 +102,46 @@ def f_thaw(c, W, H, t, u, p, R):
     text(c, "↓ WATER GOES DOWN ↓", 500, 470, 46, "#e0523a", a=int(255 * clamp((t - 1.5) * 2)))
     c.restore()
 
-SCREENS3 = {"f_snowload": f_snowload, "f_insulation": f_insulation, "f_airhole": f_airhole, "f_circles": f_circles,
+def f_uv(c, W, H, t, u, p, R):
+    paper_bg(c, W, H, t); header(c, W, R, "SNOW BLINDNESS", t)
+    c.save(); fit(c, R)
+    circle(c, 180, 150, 70, "#ffc93c")
+    rect(c, 60, 560, 880, 80, "#eef4fa"); rect(c, 60, 560, 880, 80, OUTLINE, stroke=5)
+    k = clamp(t / 1.5)
+    line(c, 230, 200, lerp(230, 520, k), lerp(200, 560, k), "#e0a52a", 10)
+    if k >= 1: line(c, 520, 560, lerp(520, 780, clamp(t - 1.5)), lerp(560, 300, clamp(t - 1.5)), "#e0523a", 10)
+    circle(c, 800, 290, 60, "#ffffff"); circle(c, 800, 290, 60, OUTLINE, stroke=6); circle(c, 800, 290, 24, "#2b2f3a")
+    text(c, "UP TO 80% UV REFLECTED", 500, 680, 40, "#e0523a", a=int(255 * clamp((t - 2.0) * 2)))
+    c.restore()
+
+def f_1101(c, W, H, t, u, p, R):
+    paper_bg(c, W, H, t); header(c, W, R, "THE 1-10-1 RULE", t)
+    c.save(); fit(c, R)
+    rows = [("1", "MINUTE", "to control|your breathing", "#4aa8e8"), ("10", "MINUTES", "of useful|movement", "#e0a52a"), ("1", "HOUR", "before you|pass out", "#e0523a")]
+    for i, (n, unit, d, colr) in enumerate(rows):
+        k = back_out(clamp((t - 0.3 - i * 0.7) * 2.5))
+        if k <= 0: continue
+        x = 180 + i * 320
+        c.save(); c.translate(x, 330); c.scale(k, k)
+        circle(c, 0, 0, 120, colr); circle(c, 0, 0, 120, OUTLINE, stroke=8)
+        text(c, n, 0, 40, 130, "#ffffff"); c.restore()
+        text(c, unit, x, 520, 48, colr)
+        for j, ln in enumerate(d.split("|")): text(c, ln, x, 585 + j * 44, 36, "#2b2f3a", font=FONT_BOLD)
+    c.restore()
+
+def f_alcohol(c, W, H, t, u, p, R):
+    paper_bg(c, W, H, t); header(c, W, R, "ALCOHOL MAKES YOU COLDER", t)
+    c.save(); fit(c, R)
+    rect(c, 140, 200, 120, 300, "#b07a3a", r=24); rect(c, 170, 140, 60, 70, "#b07a3a"); rect(c, 140, 200, 120, 300, OUTLINE, r=24, stroke=6)
+    cross(c, 260, 180, clamp((t - 0.5) * 3), 40)
+    oval(c, 650, 360, 170, 230, "#f2c59c"); oval(c, 650, 360, 170, 230, OUTLINE, stroke=6)
+    k = clamp((t - 0.8) / 1.5)
+    for a in range(12):
+        ang = a / 12 * math.tau
+        r0 = 70; r1 = lerp(70, 260, k)
+        line(c, 650 + math.cos(ang) * r0, 360 + math.sin(ang) * r0 * 1.3, 650 + math.cos(ang) * r1, 360 + math.sin(ang) * r1 * 1.3, "#e0523a", 8)
+    text(c, "HEAT ESCAPES FASTER", 650, 680, 40, "#e0523a", a=int(255 * clamp((t - 1.6) * 2)))
+    c.restore()
+
+SCREENS3 = {"f_uv": f_uv, "f_1101": f_1101, "f_alcohol": f_alcohol, "f_snowload": f_snowload, "f_insulation": f_insulation, "f_airhole": f_airhole, "f_circles": f_circles,
             "f_frost": f_frost, "f_ground": f_ground, "f_thaw": f_thaw}

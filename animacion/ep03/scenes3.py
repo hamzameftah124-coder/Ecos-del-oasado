@@ -83,6 +83,11 @@ def draw_station(c, t, u, p):
     tx, ty = 1520, FLOOR - 10
     oval(c, tx, ty - 40, 40, 45, "#a0703a"); circle(c, tx, ty - 105, 32, "#a0703a"); circle(c, tx - 26, ty - 130, 12, "#a0703a"); circle(c, tx + 26, ty - 130, 12, "#a0703a")
     circle(c, tx - 10, ty - 108, 5, OUTLINE); circle(c, tx + 10, ty - 108, 5, OUTLINE)
+    if p.get("note"):
+        rect(c, 2050, 380, 620, 260, "#e8e0cc", 230); rect(c, 2050, 380, 620, 260, OUTLINE, stroke=5)
+        text(c, "ROOF IS CRACKING!", 2360, 460, 56, "#1d1a22", font=FONT_BOLD)
+        text(c, "EVERYONE TO THE METRO", 2360, 540, 46, "#c0392b", font=FONT_BOLD)
+        text(c, "LINE 2", 2360, 610, 56, "#1d1a22", font=FONT_BOLD)
     # exit doors
     rect(c, 3000, 520, 320, 480, "#3a2c26"); rect(c, 3000, 520, 320, 480, OUTLINE, stroke=8)
     lin_grad(c, 3010, 530, 300, 460, "#c9d6e2", "#eef3f7", a0=160, a1=160)
@@ -190,3 +195,50 @@ def draw_metro(c, t, u, p):
     for x in (1100, 1950, 2750): radial(c, x, 840, 460, "#ffb36a", 45)
 
 WORLDS3 = {"station": (draw_station, SCAM), "cave": (draw_cave, CCAM), "metro": (draw_metro, MCAM3)}
+
+
+# ------------------------------------------------------------------ frozen river (cross-section)
+RCAM2 = {"wide": (1500, 650, 2600, 1200), "hole": (1500, 860, 900, 640), "close": (1500, 900, 560, 420), "bank": (2500, 820, 1000, 700), "bridge": (1500, 450, 2000, 1000)}
+
+def draw_river(c, t, u, p):
+    lin_grad(c, -3000, -1500, 9000, 2400, "#c9d6e2", "#eef3f7")
+    # collapsed bridge
+    rect(c, 200, 380, 700, 50, "#5a5f6e"); poly(c, [(900, 380), (1150, 520), (1120, 570), (900, 430)], "#5a5f6e")
+    rect(c, 2300, 380, 900, 50, "#5a5f6e"); poly(c, [(2300, 380), (2050, 560), (2080, 600), (2300, 430)], "#5a5f6e")
+    for x in (400, 700, 2500, 2900): rect(c, x, 430, 40, 500, "#4a4e5a")
+    # banks
+    poly(c, [(-3000, 860), (500, 860), (700, 1000), (-3000, 1000)], "#eef4fa")
+    poly(c, [(2400, 1000), (2600, 860), (6000, 860), (6000, 1000)], "#eef4fa")
+    # water under ice
+    rect(c, -3000, 940, 9000, 1500, "#0f2a44")
+    for k in range(10):
+        line(c, 600 + k * 180 + math.sin(t + k) * 20, 1000 + (k % 3) * 60, 700 + k * 180, 1000 + (k % 3) * 60, "#2a5a82", 6)
+    # ice sheet
+    hole = p.get("hole"); crack = p.get("crack", 0)
+    rect(c, 500, 920, 2100, 30, "#cfe8f6"); line(c, 500, 920, 2600, 920, OUTLINE, 5)
+    if crack:
+        poly(c, [(1400, 920), (1460, 935), (1500, 925), (1560, 940), (1620, 922)], OUTLINE, stroke=4, close=False)
+    if hole:
+        rect(c, 1400, 915, 220, 40, "#0f2a44")
+        for k in range(5): poly(c, [(1390 + k * 50, 920), (1420 + k * 50, 900), (1440 + k * 50, 925)], "#cfe8f6")
+    for ch in p.get("chars", []):
+        kid(c, t, u, ch, 920)
+    if p.get("submerged"):
+        rect(c, 1380, 935, 260, 500, "#0f2a44", 200)
+        for k in range(6):
+            ph = (t * 1.2 + k / 6) % 1
+            circle(c, 1450 + k * 25, 930 - ph * 60, 6 + ph * 6, "#bfe8ff", int(200 * (1 - ph)))
+    overlays(c, t, u, p)
+    snowfall(c, t, -800, 4000, -400, 1000, p.get("snow", 0.6), 2.0)
+
+def bus_stop(c, t, x=1300, maya=True, blanket=True):
+    rect(c, x - 260, 520, 520, 24, "#5a5f6e"); rect(c, x - 250, 544, 20, 400, "#5a5f6e"); rect(c, x + 230, 544, 20, 400, "#5a5f6e")
+    rect(c, x - 230, 560, 460, 260, "#bcd6e8", 90); rect(c, x - 230, 560, 460, 260, OUTLINE, stroke=5)
+    rect(c, x - 200, 840, 400, 24, "#7a5a3a"); rect(c, x - 190, 864, 16, 80, "#5a3a2a"); rect(c, x + 174, 864, 16, 80, "#5a3a2a")
+    if maya:
+        draw_kid(c, "M", x - 80, 950, t, "crouch", 1, "sad", (1, 0), 1.0, winter=1, frost=0.4)
+        if blanket:
+            path = skia.Path(); path.moveTo(x - 160, 950); path.quadTo(x - 170, 780, x - 60, 790); path.quadTo(x + 20, 800, x + 10, 950); path.close()
+            c.drawPath(path, P("#f29ac4")); c.drawPath(path, P(OUTLINE, 255, 5))
+
+WORLDS3["river"] = (draw_river, RCAM2)
