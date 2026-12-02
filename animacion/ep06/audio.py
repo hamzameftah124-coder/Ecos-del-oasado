@@ -76,41 +76,71 @@ PROG = {"anc_calm": [[62, 65, 69], [60, 64, 67], [62, 65, 69], [57, 60, 64]], "a
         "intro": [[57, 61, 64], [57, 61, 64], [57, 61, 64], [57, 61, 64]]}
 BPM = {"anc_calm": 84, "anc_tense": 92, "anc_epic": 120, "somber": 80, "curious": 96, "tense": 88, "action": 132, "hope": 92, "intro": 120}
 music = np.zeros(N)
+# ---- Nordic score: bowed drones (tagelharpa-like), slow modal melody, frame/war drums, horn calls, wind bed
+ROOT = 50  # D3
+SCALE = [0, 2, 3, 5, 7, 9, 10]  # D dorian
+def bowed(f, sec, bright=1400, vib=4.5, att=0.5, rel=0.8):
+    n = int(sec * SR); t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.004 * np.sin(2 * np.pi * vib * t) + 0.002 * rng.standard_normal(n).cumsum() / np.sqrt(n))) / SR
+    x = np.zeros(n)
+    for h in range(1, 9): x += np.sin(h * ph) / h * (1 if h % 2 else 0.7)
+    x += 0.04 * hp(rng.standard_normal(n), 2500)  # bow noise
+    x = lp(bp(x, 70, 6000), bright)
+    e = np.minimum(1, t / att) * np.minimum(1, (sec - t) / rel)
+    return x * np.clip(e, 0, 1) * 0.35
+def frame_drum(g=1.0, low=1.0):
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * (55 * low + 70 * np.exp(-t * 25)) * t) * np.exp(-t * 6)
+    slap = bp(rng.standard_normal(n), 200, 1800) * np.exp(-t * 40) * 0.35
+    return (body + slap) * g
+def horn(f, sec):
+    n = int(sec * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for h in range(1, 7): x += np.sin(2 * np.pi * f * h * t * (1 + 0.003 * np.sin(2 * np.pi * 5 * t))) / h ** 1.3
+    x = lp(x, 900) * np.minimum(1, t / 0.35) * np.minimum(1, (sec - t) / 0.9)
+    return x * 0.5
+INT = {"anc_calm": 0, "somber": 0, "curious": 0, "hope": 0, "anc_tense": 1, "tense": 1, "anc_epic": 2, "action": 2, "intro": 1}
+BPM = {"anc_calm": 70, "somber": 60, "anc_tense": 76, "tense": 72, "anc_epic": 96, "action": 104, "curious": 70, "hope": 70, "intro": 90}
+def add(x, t0, g=1.0):
+    i = int(t0 * SR)
+    if i >= N: return
+    music[i:i + len(x)] += x[: N - i] * g
+mrng = np.random.default_rng(3)
 for s0, s1, mood in sections:
-    beat = 60 / BPM[mood]; bar = beat * 4
+    lvl = INT.get(mood, 0); beat = 60 / BPM.get(mood, 70); L = s1 - s0
+    # drone: root + fifth, plus low octave when tense
+    add(bowed(midi(ROOT - 12), L + 0.8, 900, 3.0, 1.5, 1.5), s0, 0.9)
+    add(bowed(midi(ROOT - 5), L + 0.8, 1000, 3.3, 2.0, 1.5), s0, 0.55)
+    if lvl >= 1: add(bowed(midi(ROOT - 24), L + 0.8, 500, 2.0, 1.0, 1.0), s0, 0.7)
+    # melody (calm/somber: slow, tense: sparse minor-second sighs)
+    t = s0 + 1.0; deg = 0
+    while t < s1 - 1.5:
+        if lvl == 0:
+            dur = beat * mrng.choice([4, 6, 8]); deg = int(np.clip(deg + mrng.choice([-2, -1, 1, 2]), 0, 9))
+            m = ROOT + 12 + SCALE[deg % 7] + 12 * (deg // 7)
+            add(bowed(midi(m), dur, 2200, 5.0, 0.35, 0.7), t, 0.32); t += dur + beat * mrng.choice([0, 2])
+        elif lvl == 1:
+            dur = beat * 4
+            add(bowed(midi(ROOT + 15), dur, 1800, 5.5, 0.3, 0.6), t, 0.22); add(bowed(midi(ROOT + 14), dur, 1800, 5.5, 0.3, 0.6), t + dur * 0.9, 0.22)
+            t += dur * 4
+        else:
+            for k, m in enumerate([ROOT + 7, ROOT + 10, ROOT + 12, ROOT + 10]):
+                if t + k * beat * 2 < s1: add(bowed(midi(m), beat * 2.2, 2600, 6, 0.08, 0.3), t + k * beat * 2, 0.26)
+            t += beat * 8
+    # drums
     t = s0; k = 0
-    while t < s1 - 0.05:
-        chord = PROG[mood][k % 4]
-        L = min(bar, s1 - t)
-        i0 = int(t * SR)
-        if mood != "intro":
-            pd = pad([midi(m - 12) for m in chord], L + 0.3, 700 if mood in ("tense", "somber") else 1100)
-            music[i0:i0 + len(pd)] += pd[: N - i0] * (0.22 if mood != "action" else 0.16)
-            # bass
-            b = tone(midi(chord[0] - 24), L, "tri") * env(int(L * SR), 0.01, L * 0.6)
-            music[i0:i0 + len(b)] += b[: N - i0] * 0.18
-        # plucked arpeggio
-        steps = 8 if mood in ("curious", "hope", "action", "intro", "anc_calm", "anc_epic") else 4
-        for j in range(steps):
-            tj = t + j * bar / steps
-            if tj >= s1: break
-            if mood == "tense" and j % 2: continue
-            m = chord[[0, 1, 2, 1, 0, 2, 1, 2][j % 8]] + (12 if mood in ("hope", "intro") else 0)
-            x = pl(m); i = int(tj * SR)
-            music[i:i + len(x)] += x[: max(0, N - i)] * (0.20 if mood != "tense" else 0.14)
-        # percussion
-        if mood in ("action", "tense", "intro", "anc_tense", "anc_epic"):
-            for j in range(4):
-                tj = t + j * beat
-                if tj >= s1: break
-                i = int(tj * SR)
-                kick = tone(55, 0.25) * env(int(0.25 * SR), 0.002, 0.08)
-                music[i:i + len(kick)] += kick[: N - i] * (0.35 if mood == "action" else 0.2)
-                if mood == "action":
-                    hh = hp(noise(0.05), 6000) * env(int(0.05 * SR), 0.001, 0.015)
-                    ih = int((tj + beat / 2) * SR)
-                    music[ih:ih + len(hh)] += hh[: max(0, N - ih)] * 0.08
-        t += bar; k += 1
+    while t < s1 - 0.1:
+        if lvl == 1 and k % 4 in (0, 1):  # heartbeat
+            add(frame_drum(0.55 if k % 4 == 0 else 0.4), t + (0 if k % 4 == 0 else -beat * 0.7))
+        elif lvl == 2:
+            pat = [1.0, 0, 0.5, 0, 0.8, 0.4, 0.5, 0]
+            if pat[k % 8]: add(frame_drum(pat[k % 8] * 0.8, 0.8), t)
+            if k % 8 == 4: add(hp(rng.standard_normal(int(0.08 * SR)), 2000) * env(int(0.08 * SR), 0.001, 0.02) * 0.25, t)
+        t += beat if lvl == 2 else beat; k += 1
+    if lvl == 2: add(horn(midi(ROOT - 12), 3.0), s0 + 0.2, 0.9); add(horn(midi(ROOT - 5), 2.5), s0 + 3.0, 0.7)
+# wind bed
+wind = lp(rng.standard_normal(N), 500) * (0.5 + 0.5 * np.sin(2 * np.pi * np.arange(N) / SR / 7.0))
+music += wind * 0.05
 music = lp(music, 5000)
 # fades at part edges so each part starts/ends cleanly
 def fade_env():

@@ -27,6 +27,27 @@ def hud(c, W, H, fmt, h):
     text(c, temp, w1 + 41, 62, 58, "#7fd0ff", align="left")
     c.restore()
 
+_rng = np.random.default_rng(1)
+_g = (_rng.normal(128, 40, (512, 512))).clip(0, 255).astype(np.uint8)
+_ga = np.dstack([_g, _g, _g, np.full_like(_g, 255)])
+GRAIN = skia.Image.fromarray(_ga, colorType=skia.kRGBA_8888_ColorType)
+def _cm(contrast=1.1, sat=0.88):
+    lum = (0.2126, 0.7152, 0.0722); m = []
+    for i in range(3):
+        row = [(1 - sat) * lum[j] + (sat if i == j else 0) for j in range(3)]
+        row = [v * contrast for v in row]
+        off = (1 - contrast) * 0.5 + (0.012, 0.0, -0.01)[i]
+        m += row + [0, off]
+    m += [0, 0, 0, 1, 0]
+    return skia.ColorFilters.Matrix(m)
+GRADE = _cm()
+REAL = set(WORLDS6.keys())
+def post_fx(c, W, H, T):
+    p = skia.Paint(); p.setAlphaf(0.07); p.setBlendMode(skia.BlendMode.kOverlay)
+    ox = int(T * 997) % 512; oy = int(T * 613) % 512
+    p.setShader(GRAIN.makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, skia.SamplingOptions(), skia.Matrix.Translate(ox, oy)))
+    c.drawRect(skia.Rect.MakeWH(W, H), p)
+
 TL = json.load(open("work/timeline.json"))
 SHOTS = TL["shots"]; SUBS = TL["subs"]
 STARTS = [s["t0"] for s in SHOTS]; SUBST = [g["t0"] for g in SUBS]
@@ -118,8 +139,13 @@ def draw_content(c, W, H, T, fmt):
         s = min(W / bw, H / bh)
         sx = math.sin(T * 47) * shake * 14 + math.sin(T * 13) * shake * 8
         sy = math.cos(T * 41) * shake * 12
+        real = sc in REAL
+        if real:
+            gp = skia.Paint(); gp.setColorFilter(GRADE); c.saveLayer(None, gp)
         c.translate(W / 2 + sx, H / 2 + sy); c.scale(s, s); c.translate(-cx, -cy)
         fn(c, t, u, p)
+        if real:
+            c.restore()
     else:
         fn = SCREENS[sc]
         R = content_rect(W, H, fmt)
@@ -134,6 +160,7 @@ def draw_content(c, W, H, T, fmt):
     p2 = skia.Paint(AntiAlias=True)
     p2.setShader(skia.GradientShader.MakeRadial(skia.Point(W / 2, H / 2), max(W, H) * 0.75, [col("#000000", 0), col("#000000", 0), col("#000000", 120)], [0.0, 0.6, 1.0]))
     c.drawRect(skia.Rect.MakeWH(W, H), p2)
+    if sc in REAL: post_fx(c, W, H, T)
     if sh["p"].get("hud"):
         hud(c, W, H, fmt, sh["p"]["hud"])
     if not sh.get("nosub"):
