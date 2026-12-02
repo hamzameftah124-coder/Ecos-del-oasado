@@ -108,8 +108,12 @@ KIDS = {
 
 def limb(c, x0, y0, x1, y1, x2, y2, color, w):
     path = skia.Path(); path.moveTo(x0, y0); path.quadTo(x1, y1, x2, y2)
-    c.drawPath(path, P(OUTLINE, 255, w + 7))
+    c.drawPath(path, P(OUTLINE, 255, w + 4))
     c.drawPath(path, P(color, 255, w))
+    hp_ = skia.Path(); hp_.moveTo(x0 - w * 0.22, y0); hp_.quadTo(x1 - w * 0.22, y1, x2 - w * 0.22, y2)
+    c.drawPath(hp_, P(mixc(color, "#ffffff", 0.25), 120, w * 0.25))
+    sp_ = skia.Path(); sp_.moveTo(x0 + w * 0.25, y0); sp_.quadTo(x1 + w * 0.25, y1, x2 + w * 0.25, y2)
+    c.drawPath(sp_, P(mixc(color, "#000000", 0.35), 130, w * 0.3))
 
 def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1, 0), scale=1.0,
              flashlight=False, light_on=True, carry=None, rot=0.0, alpha=255, winter=0, goggles=False, shiver=0.0, frost=0.0):
@@ -150,7 +154,8 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
             fx = lg
             limb(c, -6 + i * 12, hip_y, kx - 4 + i * 12, (hip_y) / 2 - crouch * 0.1, fx - 4 + i * 12, -12, col_p, 30)
             oval(c, fx + 6 + i * 12, -10, 25, 13, k["shoe"])
-            c.drawOval(skia.Rect.MakeLTRB(fx - 19 + i * 12, -23, fx + 31 + i * 12, 3), P(OUTLINE, 255, 5))
+            c.drawOval(skia.Rect.MakeLTRB(fx - 19 + i * 12, -23, fx + 31 + i * 12, 3), P(OUTLINE, 255, 3))
+            oval(c, fx + 10 + i * 12, -3, 20, 3, "#bfbfbf", 110)
     c.save(); c.translate(0, hip_y); c.rotate(lean)
     # back arm
     def arm(angle, front, carry_mode=None):
@@ -171,7 +176,7 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
             mx, my = sx + math.sin(a) * 50 + 6, sy + math.cos(a) * 50
         colr = k["jacket"] if front else k["jacket2"]
         limb(c, sx, sy, mx, my, ex, ey, colr, 26)
-        circle(c, ex, ey, 14, OUTLINE); circle(c, ex, ey, 11, k.get("glove", k["skin"]))
+        circle(c, ex, ey, 12.5, OUTLINE); circle(c, ex, ey, 11, k.get("glove", k["skin"])); circle(c, ex - 3, ey - 3, 4, "#ffffff", 50)
         return ex, ey
     am = None
     if pose in ("push",): am = "forward"
@@ -183,7 +188,12 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
     # torso
     path = skia.Path()
     path.moveTo(-34, 0); path.lineTo(-38, -120); path.quadTo(-36, -150, 0, -152); path.quadTo(36, -150, 38, -120); path.lineTo(34, 0); path.close()
-    c.drawPath(path, P(k["jacket"])); c.drawPath(path, P(OUTLINE, 255, 7))
+    tg = skia.Paint(AntiAlias=True)
+    tg.setShader(skia.GradientShader.MakeLinear([skia.Point(-38, 0), skia.Point(38, 0)], [col(mixc(k["jacket"], "#ffffff", 0.18)), col(k["jacket"]), col(mixc(k["jacket"], "#000000", 0.35))], [0.0, 0.45, 1.0]))
+    c.drawPath(path, tg); c.drawPath(path, P(OUTLINE, 255, 4))
+    for fx_ in (-18, 14):
+        fp = skia.Path(); fp.moveTo(fx_, -110); fp.quadTo(fx_ + 6, -60, fx_ - 2, -10); c.drawPath(fp, P(mixc(k["jacket"], "#000000", 0.35), 110, 3))
+    rect(c, -36, -10, 72, 10, mixc(k["jacket"], "#000000", 0.25))
     if who == "L":
         poly(c, [(-20, -150), (0, -120), (20, -150)], k["jacket2"])  # hood
         line(c, 8, -120, 8, -70, "#fbe1c4", 4)
@@ -192,7 +202,14 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
         rect(c, -30, -62, 20, 18, k["jacket2"], r=4)
     # head
     hy = -205
-    circle(c, 4, hy, 66, OUTLINE); circle(c, 4, hy, 60, k["skin"])
+    rect(c, -6, -175, 22, 30, mixc(k["skin"], "#000000", 0.18))  # neck
+    c.save(); c.translate(4, hy + 20); c.scale(0.76, 0.76); c.translate(-4, -hy - 20)
+    hpth = skia.Path(); hpth.moveTo(-54, hy - 6); hpth.quadTo(-56, hy - 66, 4, hy - 66); hpth.quadTo(64, hy - 66, 64, hy - 4)
+    hpth.quadTo(66, hy + 36, 34, hy + 58); hpth.quadTo(10, hy + 70, -14, hy + 56); hpth.quadTo(-50, hy + 34, -54, hy - 6); hpth.close()
+    fg = skia.Paint(AntiAlias=True)
+    fg.setShader(skia.GradientShader.MakeRadial(skia.Point(18, hy - 16), 90, [col(mixc(k["skin"], "#ffffff", 0.12)), col(k["skin"]), col(mixc(k["skin"], "#8a3a2a", 0.35))], [0.0, 0.55, 1.0]))
+    c.drawPath(hpth, fg); c.drawPath(hpth, P(OUTLINE, 255, 4.5))
+    circle(c, 46, hy + 20, 9, "#e87a6a", 50); circle(c, 10, hy + 20, 9, "#e87a6a", 40)
     # hair
     hp = skia.Path()
     if who == "M":
@@ -205,48 +222,62 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
         hp.moveTo(-58, hy + 4); hp.lineTo(-66, hy - 40); hp.lineTo(-40, hy - 50); hp.lineTo(-38, hy - 78); hp.lineTo(-6, hy - 64)
         hp.lineTo(14, hy - 84); hp.lineTo(30, hy - 62); hp.lineTo(62, hy - 66); hp.lineTo(56, hy - 32); hp.lineTo(68, hy - 10)
         hp.quadTo(30, hy - 40, -10, hy - 34); hp.quadTo(-40, hy - 26, -58, hy + 4); hp.close()
-    c.drawPath(hp, P(k["hair"])); c.drawPath(hp, P(OUTLINE, 255, 6))
+    hg = skia.Paint(AntiAlias=True)
+    hg.setShader(skia.GradientShader.MakeLinear([skia.Point(0, hy - 84), skia.Point(0, hy)], [col(mixc(k["hair"], "#fff0c8", 0.28)), col(mixc(k["hair"], "#000000", 0.25))]))
+    c.drawPath(hp, hg); c.drawPath(hp, P(OUTLINE, 255, 4))
+    rnd_h = random.Random(3 if who == "J" else 5)
+    for _ in range(14):
+        hx0 = rnd_h.uniform(-46, 56); c.drawLine(hx0, hy - rnd_h.uniform(50, 70), hx0 + rnd_h.uniform(-10, 10), hy - rnd_h.uniform(30, 44), P(mixc(k["hair"], "#000000", 0.4), 150, 2))
     if winter:
         bc = {"J": "#e8b33a", "L": "#2f9c7a", "M": "#f4f4f4"}[who]
         bp = skia.Path(); bp.moveTo(-64, hy - 14); bp.quadTo(-62, hy - 92, 6, hy - 90); bp.quadTo(72, hy - 88, 70, hy - 14); bp.close()
         c.drawPath(bp, P(bc)); c.drawPath(bp, P(OUTLINE, 255, 6))
         rect(c, -68, hy - 30, 142, 26, mixc(bc, "#000000", 0.2), r=12); rect(c, -68, hy - 30, 142, 26, OUTLINE, r=12, stroke=5)
         circle(c, 4, hy - 98, 18, "#f4f4f4"); circle(c, 4, hy - 98, 18, OUTLINE, stroke=5)
-    circle(c, -46, hy + 6, 13, k["skin"]); circle(c, -46, hy + 6, 13, OUTLINE, stroke=5)
+    oval(c, -50, hy + 6, 9, 13, mixc(k["skin"], "#b05a40", 0.2)); oval(c, -50, hy + 6, 9, 13, OUTLINE, stroke=3); oval(c, -50, hy + 6, 4, 7, mixc(k["skin"], "#8a3a2a", 0.4), 120)
     # eyes
     lx, ly = look
     blink = (math.fmod(t + (0.7 if who == "L" else 0.0), 3.3) < 0.12)
     big = 1.35 if expr in ("scared", "shock") else 1.0
-    for ex in (14, 44):
+    iris = {"J": "#5a3a22", "L": "#4a7a5a", "M": "#3a5a8a"}[who]
+    for ex in (12, 44):
         if blink and expr not in ("scared", "shock"):
-            line(c, ex - 9, hy - 6, ex + 9, hy - 6, OUTLINE, 5)
+            line(c, ex - 10, hy - 6, ex + 10, hy - 6, OUTLINE, 3)
         else:
-            oval(c, ex, hy - 8, 11 * big, 14 * big, "#ffffff"); oval(c, ex, hy - 8, 11 * big, 14 * big, OUTLINE, stroke=4)
-            circle(c, ex + lx * 4, hy - 8 + ly * 5, 6, OUTLINE)
-            circle(c, ex + lx * 4 + 2, hy - 11 + ly * 5, 2, "#ffffff")
+            ep = skia.Path(); ep.moveTo(ex - 12, hy - 7); ep.quadTo(ex, hy - 7 - 12 * big, ex + 12, hy - 7); ep.quadTo(ex, hy - 7 + 8 * big, ex - 12, hy - 7); ep.close()
+            c.drawPath(ep, P("#fbf8f2")); c.save(); c.clipPath(ep, skia.ClipOp.kIntersect, True)
+            circle(c, ex + lx * 3, hy - 8 + ly * 3, 6.5, iris); circle(c, ex + lx * 3, hy - 8 + ly * 3, 3, "#141010"); circle(c, ex + lx * 3 + 2, hy - 10 + ly * 3, 1.6, "#ffffff")
+            c.restore()
+            up = skia.Path(); up.moveTo(ex - 13, hy - 6); up.quadTo(ex, hy - 7 - 13 * big, ex + 13, hy - 7); c.drawPath(up, P(OUTLINE, 255, 3.2))
+            lo = skia.Path(); lo.moveTo(ex - 9, hy - 4); lo.quadTo(ex, hy - 7 + 8 * big, ex + 9, hy - 5); c.drawPath(lo, P(mixc(k["skin"], "#5a2a1a", 0.4), 200, 1.4))
+    # nose
+    nz = skia.Path(); nz.moveTo(30, hy - 2); nz.quadTo(42, hy + 14, 34, hy + 18); nz.quadTo(29, hy + 19, 26, hy + 16)
+    c.drawPath(nz, P(mixc(k["skin"], "#6a2a1a", 0.45), 255, 2.4)); oval(c, 31, hy + 15, 2.4, 1.6, mixc(k["skin"], "#3a1a10", 0.6))
     if goggles:
         rect(c, -6, hy - 26, 66, 36, "#7fd0ff", 220, r=16); rect(c, -6, hy - 26, 66, 36, OUTLINE, r=16, stroke=6)
         line(c, -50, hy - 8, -6, hy - 8, OUTLINE, 8)
     # brows
-    if expr in ("worried", "scared", "sad"):
-        line(c, 4, hy - 34, 22, hy - 28, OUTLINE, 5); line(c, 52, hy - 34, 36, hy - 28, OUTLINE, 5)
+    bc_ = mixc(k["hair"], "#000000", 0.35)
+    if expr in ("worried", "scared", "sad", "shock"):
+        line(c, 2, hy - 26, 20, hy - 32, bc_, 4.5); line(c, 54, hy - 26, 36, hy - 32, bc_, 4.5)
     elif expr in ("determined", "angry"):
-        line(c, 4, hy - 34, 22, hy - 26, OUTLINE, 6); line(c, 54, hy - 34, 36, hy - 26, OUTLINE, 6)
-    elif expr == "happy":
-        line(c, 6, hy - 32, 22, hy - 36, OUTLINE, 5); line(c, 36, hy - 36, 52, hy - 32, OUTLINE, 5)
+        line(c, 2, hy - 30, 22, hy - 24, bc_, 5); line(c, 56, hy - 30, 36, hy - 24, bc_, 5)
+    else:
+        line(c, 2, hy - 26, 22, hy - 30, bc_, 4.5); line(c, 36, hy - 30, 56, hy - 26, bc_, 4.5)
     # mouth
-    my = hy + 28
+    my = hy + 34
+    lip = mixc(k["skin"], "#a03a3a", 0.45)
     if expr in ("scared", "shock"):
-        oval(c, 30, my + 2, 10, 14, "#5a1f22"); oval(c, 30, my + 2, 10, 14, OUTLINE, stroke=4)
+        oval(c, 30, my + 2, 8, 11, "#4a1a1c"); oval(c, 30, my + 2, 8, 11, lip, stroke=3); rect(c, 24, my - 8, 12, 3, "#f4f0e8")
     elif expr == "happy":
-        path = skia.Path(); path.moveTo(16, my - 4); path.quadTo(30, my + 16, 46, my - 4); path.close()
-        c.drawPath(path, P("#7a2a2a")); c.drawPath(path, P(OUTLINE, 255, 4))
+        path = skia.Path(); path.moveTo(16, my - 4); path.quadTo(30, my + 14, 44, my - 4); path.close()
+        c.drawPath(path, P("#5a1f22")); rect(c, 19, my - 4, 22, 4, "#f4f0e8"); c.drawPath(path, P(lip, 255, 3))
     elif expr in ("sad", "worried"):
-        path = skia.Path(); path.moveTo(18, my + 6); path.quadTo(30, my - 4, 42, my + 6); c.drawPath(path, P(OUTLINE, 255, 5))
+        path = skia.Path(); path.moveTo(20, my + 4); path.quadTo(30, my - 3, 40, my + 4); c.drawPath(path, P(lip, 255, 3.5))
     elif expr == "whisper":
         oval(c, 32, my, 6, 5, "#5a1f22")
     else:
-        line(c, 20, my, 40, my, OUTLINE, 5)
+        line(c, 21, my, 39, my, lip, 3.5)
     if expr in ("hungry", "sad"):
         pass
     if winter:
@@ -259,6 +290,7 @@ def draw_kid(c, who, x, y, t=0.0, pose="stand", face=1, expr="neutral", look=(1,
         rnd = random.Random(7)
         for _ in range(int(30 * frost)):
             circle(c, rnd.uniform(-60, 70), rnd.uniform(hy - 70, -10), rnd.uniform(2, 5), "#e8f6ff", 200)
+    c.restore()  # head scale
     # front arm
     front_mode = am
     ex, ey = arm(armA, True, front_mode)
