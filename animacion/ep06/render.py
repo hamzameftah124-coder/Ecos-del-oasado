@@ -1,3 +1,4 @@
+import os
 import json, math, sys, subprocess, bisect, numpy as np, skia
 from gfx import *
 from scenes import WORLDS
@@ -161,7 +162,7 @@ def draw_content(c, W, H, T, fmt):
     p2.setShader(skia.GradientShader.MakeRadial(skia.Point(W / 2, H / 2), max(W, H) * 0.75, [col("#000000", 0), col("#000000", 0), col("#000000", 120)], [0.0, 0.6, 1.0]))
     c.drawRect(skia.Rect.MakeWH(W, H), p2)
     if sc in REAL: post_fx(c, W, H, T)
-    if sh["p"].get("hud"):
+    if sh["p"].get("hud") and not os.environ.get("NOHUD"):
         hud(c, W, H, fmt, sh["p"]["hud"])
     if not sh.get("nosub"):
         subtitle(c, W, H, T, fmt)
