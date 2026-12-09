@@ -10,5 +10,5 @@ PY
 cat jobs.txt | xargs -P 4 -L 1 sh -c 'python3 render.py range $0 $1 $2 $3 2>/dev/null && echo "done $3"'
 OUT=/home/user/Ecos-del-oasado/videos/ep08; mkdir -p $OUT
 ls chunks/h_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > list_h.txt
-ffmpeg -y -loglevel error -f concat -safe 0 -i list_h.txt -i work/mix_full.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k -movflags +faststart $OUT/EP07_Samurai.mp4
+ffmpeg -y -loglevel error -f concat -safe 0 -i list_h.txt -i work/mix_full.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k -movflags +faststart $OUT/EP08_Egypt.mp4
 echo ALL_DONE
